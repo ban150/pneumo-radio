@@ -4,57 +4,119 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pneumo Radio</title>
-<meta name="theme-color" content="#0f5c6e">
+<meta name="theme-color" content="#0b4f5e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone.svg">
 <style>
-  :root { --fond:#f4f7f8; --carte:#fff; --texte:#1b2a30; --doux:#5b6b72; --accent:#0f5c6e; --alerte:#b3261e; --ok:#1e7a3c; --bord:#d8e1e4; }
-  @media (prefers-color-scheme: dark) { :root { --fond:#10181b; --carte:#182327; --texte:#e6eef0; --doux:#9fb0b6; --accent:#5fb3c6; --alerte:#ff8a80; --ok:#7fd99a; --bord:#2a3a40; } }
+  :root {
+    --fond:#eef3f5; --carte:#ffffff; --texte:#14242a; --doux:#5a6b72; --ligne:#dbe4e7;
+    --accent:#0b4f5e; --accent-2:#13849b; --accent-pale:#e3f1f4;
+    --alerte:#b3261e; --alerte-pale:#fdecea; --ok:#1b7a3a; --ok-pale:#e6f4ea; --ambre:#9a6a00; --ambre-pale:#fff6e0;
+    --ombre:0 1px 2px rgba(16,40,48,.06), 0 6px 20px rgba(16,40,48,.06);
+  }
+  @media (prefers-color-scheme: dark) { :root {
+    --fond:#0d1518; --carte:#152126; --texte:#e5eef0; --doux:#9db0b6; --ligne:#26373d;
+    --accent:#5fb7ca; --accent-2:#7fd0e0; --accent-pale:#173a43;
+    --alerte:#ff8a80; --alerte-pale:#3a1d1b; --ok:#7fd99a; --ok-pale:#173325; --ambre:#f0c35a; --ambre-pale:#3a2f12;
+    --ombre:none;
+  } }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--fond); color:var(--texte); }
-  main { max-width:560px; margin:0 auto; padding:16px; }
-  h1 { font-size:1.4rem; margin:8px 0 4px; }
-  .sous { color:var(--doux); margin:0 0 16px; font-size:.95rem; }
-  .carte { background:var(--carte); border:1px solid var(--bord); border-radius:12px; padding:16px; margin-bottom:16px; }
-  .boutons { display:flex; gap:8px; flex-wrap:wrap; }
-  label.btn { flex:1 1 200px; text-align:center; background:var(--accent); color:#fff; padding:14px; border-radius:10px; font-weight:600; cursor:pointer; }
-  label.btn.sec { background:transparent; color:var(--accent); border:2px solid var(--accent); }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--fond); color:var(--texte); line-height:1.45; }
+  main { max-width:600px; margin:0 auto; padding:16px 16px 32px; }
+
+  header { display:flex; align-items:center; gap:12px; margin:8px 0 16px; }
+  header img { width:44px; height:44px; border-radius:12px; flex:none; }
+  h1 { font-size:1.45rem; margin:0; letter-spacing:-.01em; }
+  .sous { color:var(--doux); margin:2px 0 0; font-size:.92rem; }
+  .pastille { margin-left:auto; font-size:.75rem; font-weight:600; padding:4px 10px; border-radius:999px;
+              background:var(--accent-pale); color:var(--accent); white-space:nowrap; }
+  .pastille.hors { background:var(--ok-pale); color:var(--ok); }
+
+  .carte { background:var(--carte); border:1px solid var(--ligne); border-radius:16px; padding:18px; margin-bottom:14px; box-shadow:var(--ombre); }
+  .avert { display:flex; gap:12px; align-items:flex-start; background:var(--ambre-pale); border-color:transparent; box-shadow:none; font-size:.86rem; }
+  .avert svg { flex:none; margin-top:2px; color:var(--ambre); }
+
+  .depot { border:2px dashed var(--ligne); border-radius:14px; padding:22px 14px; text-align:center; transition:border-color .15s, background .15s; }
+  .depot.survol { border-color:var(--accent-2); background:var(--accent-pale); }
+  .depot p { margin:6px 0 14px; color:var(--doux); font-size:.9rem; }
+  .boutons { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  label.btn, button.btn { flex:1 1 200px; display:inline-flex; align-items:center; justify-content:center; gap:8px; text-align:center;
+    background:var(--accent); color:#fff; padding:14px 16px; border-radius:12px; font:inherit; font-weight:600; cursor:pointer; border:0; }
+  label.btn:hover, button.btn:hover { background:var(--accent-2); }
+  .btn.sec { background:transparent !important; color:var(--accent); border:2px solid var(--accent); }
+  @media (prefers-color-scheme: dark) { label.btn, button.btn { color:#0d1518; } .btn.sec { color:var(--accent); } }
   input[type=file] { display:none; }
-  canvas { width:100%; max-width:320px; aspect-ratio:1; display:block; margin:0 auto 12px; border-radius:8px; background:#000; }
-  .score { font-size:2.4rem; font-weight:700; text-align:center; margin:4px 0; }
-  .verdict { text-align:center; font-weight:600; font-size:1.1rem; }
-  .pos { color:var(--alerte); } .neg { color:var(--ok); }
-  .petit { color:var(--doux); font-size:.85rem; line-height:1.4; }
-  .avert { border-left:4px solid var(--alerte); }
-  #etat { text-align:center; }
+  .note { color:var(--doux); font-size:.8rem; margin:12px 0 0; }
+
+  #resultat[hidden] { display:none; }
+  .res-haut { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:center; }
+  @media (max-width:520px) { .res-haut { grid-template-columns:1fr; } }
+  canvas { width:100%; max-width:260px; aspect-ratio:1; display:block; margin:0 auto; border-radius:12px; background:#000; }
+  .verdict { display:flex; align-items:center; gap:8px; font-weight:700; font-size:1.05rem; padding:10px 12px; border-radius:12px; margin-bottom:12px; }
+  .verdict.pos { background:var(--alerte-pale); color:var(--alerte); }
+  .verdict.neg { background:var(--ok-pale); color:var(--ok); }
+  .score { font-size:2.6rem; font-weight:800; letter-spacing:-.02em; line-height:1; }
+  .score-lib { color:var(--doux); font-size:.82rem; margin:4px 0 12px; }
+
+  .jauge { position:relative; height:12px; border-radius:999px; background:var(--fond); border:1px solid var(--ligne); }
+  .jauge .rempli { position:absolute; inset:0 auto 0 0; width:0; border-radius:999px; background:var(--ok); transition:width .5s ease; }
+  .jauge .rempli.pos { background:var(--alerte); }
+  .jauge .seuil { position:absolute; top:-5px; bottom:-5px; width:2px; background:var(--texte); left:18%; }
+  .jauge-lib { position:relative; display:flex; justify-content:space-between; font-size:.75rem; color:var(--doux); margin-top:6px; }
+
+  #seuil-lib { position:absolute; left:18%; transform:translateX(-50%); white-space:nowrap; color:var(--texte); font-weight:600; }
+  .details { color:var(--doux); font-size:.85rem; margin:14px 0 0; padding-top:12px; border-top:1px solid var(--ligne); }
+  .temps { font-variant-numeric:tabular-nums; }
+  #etat { text-align:center; color:var(--doux); font-size:.85rem; margin-top:6px; }
+  footer { text-align:center; color:var(--doux); font-size:.75rem; margin-top:20px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Pneumo Radio</h1>
-  <p class="sous">Aide à la lecture de radiographies thoraciques. Fonctionne sans connexion.</p>
+  <header>
+    <img src="icone.svg" alt="">
+    <div>
+      <h1>Pneumo Radio</h1>
+      <p class="sous">Aide à la lecture de radiographies thoraciques</p>
+    </div>
+    <span class="pastille" id="reseau">En ligne</span>
+  </header>
 
-  <div class="carte avert petit">
-    <strong>Prototype de recherche (mémoire de Master), pas un dispositif médical.</strong>
-    Le résultat ne remplace jamais l'avis d'un médecin. Sur des radiographies africaines, l'AUC du modèle n'est que de 0,73 environ.
+  <div class="carte avert">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+    <div><strong>Prototype de recherche (mémoire de Master), pas un dispositif médical.</strong>
+    Le résultat ne remplace jamais l'avis d'un médecin. Sur des radiographies africaines, l'AUC du modèle n'est que d'environ 0,73.</div>
   </div>
 
   <div class="carte">
-    <div class="boutons">
-      <label class="btn">Choisir une radiographie<input id="fichier" type="file" accept="image/*"></label>
-      <label class="btn sec">Photographier un film<input id="photo" type="file" accept="image/*" capture="environment"></label>
+    <div class="depot" id="depot">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--accent-2)"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 7v6M12 13l-2-2M12 13l2-2M8 17h8"/></svg>
+      <p>Déposez une radiographie ici, ou</p>
+      <div class="boutons">
+        <label class="btn">Choisir une radiographie<input id="fichier" type="file" accept="image/*"></label>
+        <label class="btn sec">Photographier un film<input id="photo" type="file" accept="image/*" capture="environment"></label>
+      </div>
     </div>
-    <p class="petit">La photo d'un film est expérimentale : le modèle a été entraîné sur des images numériques, une photo peut dégrader le résultat.</p>
+    <p class="note">La photo d'un film est expérimentale : le modèle a été entraîné sur des images numériques.</p>
   </div>
 
   <div class="carte" id="resultat" hidden>
-    <canvas id="apercu" width="224" height="224"></canvas>
-    <div class="score" id="score"></div>
-    <div class="verdict" id="verdict"></div>
-    <p class="petit" id="details"></p>
+    <div class="res-haut">
+      <canvas id="apercu" width="224" height="224" aria-label="Radiographie analysée"></canvas>
+      <div>
+        <div class="verdict" id="verdict"></div>
+        <div class="score" id="score"></div>
+        <div class="score-lib">probabilité de pneumonie estimée par le modèle</div>
+        <div class="jauge" aria-hidden="true"><div class="rempli" id="rempli"></div><div class="seuil" id="seuil"></div></div>
+        <div class="jauge-lib"><span></span><span id="seuil-lib">seuil</span><span>100 %</span></div>
+      </div>
+    </div>
+    <p class="details" id="details"></p>
   </div>
 
-  <p class="petit" id="etat">Chargement du modèle…</p>
+  <p id="etat">Chargement du modèle…</p>
+  <footer>MobileNetV2 · ONNX · calcul sur l'appareil, aucune image envoyée</footer>
 </main>
 <script src="vendor/ort.wasm.min.js"></script>
 <script src="app.js"></script>

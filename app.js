@@ -12,6 +12,9 @@ async function charger() {
     ort.env.wasm.wasmPaths = new URL("vendor/", location.href).href;
     ort.env.wasm.numThreads = 1;
     session = await ort.InferenceSession.create("modele_fp32.onnx", { executionProviders: ["wasm"] });
+    const s = (config.seuil_validation * 100).toFixed(0);
+    document.getElementById("seuil").style.left = s + "%";
+    document.getElementById("seuil-lib").textContent = "seuil : " + s + " %";
     etat.textContent = "Modèle prêt (MobileNetV2, " + config.version + "). Aucune image n'est envoyée sur internet.";
   } catch (e) {
     etat.textContent = "Erreur de chargement du modèle : " + e.message;
@@ -59,7 +62,7 @@ function pretraiter(img) {
   if (haut - bas < 1e-3) throw new Error("image uniforme");
   for (let i = 0; i < gris.length; i++) gris[i] = Math.min(1, Math.max(0, (gris[i] - bas) / (haut - bas))) * 255;
   const i512 = redimAire(gris, w, h, 512, 512).map(Math.round);
-  const i224 = redimAire(i512, 512, 512, 224, 224);
+  const i224 = redimAire(i512, 512, 512, 224, 224).map(Math.round);  // cv2 arrondit aussi (uint8)
   const n = 224 * 224, t = new Float32Array(3 * n);
   for (let c = 0; c < 3; c++)
     for (let i = 0; i < n; i++) t[c * n + i] = (i224[i] / 255 - config.moyenne[c]) / config.ecart_type[c];
@@ -90,6 +93,8 @@ async function analyser(fichier) {
     const pos = p >= config.seuil_validation, v = document.getElementById("verdict");
     v.textContent = pos ? "Pneumonie suspectée : avis médical nécessaire" : "Pas de signe de pneumonie détecté par le modèle";
     v.className = "verdict " + (pos ? "pos" : "neg");
+    document.getElementById("rempli").className = "rempli " + (pos ? "pos" : "neg");
+    document.getElementById("rempli").style.width = (p * 100).toFixed(1) + "%";
     document.getElementById("details").textContent =
       "Probabilité estimée par le modèle (seuil de décision " + (config.seuil_validation * 100).toFixed(0) +
       " %, choisi sur les données de validation). Analyse faite sur cet appareil en " + ms + " ms. " +
@@ -103,5 +108,19 @@ async function analyser(fichier) {
 }
 
 for (const id of ["fichier", "photo"])
-  document.getElementById(id).addEventListener("change", e => analyser(e.target.files[0]));
+  document.getElementById(id).addEventListener("change", e => { analyser(e.target.files[0]); e.target.value = ""; });
+
+// Glisser-déposer (démonstration sur ordinateur)
+const depot = document.getElementById("depot");
+for (const ev of ["dragover", "drop"]) document.addEventListener(ev, e => e.preventDefault());
+depot.addEventListener("dragover", () => depot.classList.add("survol"));
+depot.addEventListener("dragleave", () => depot.classList.remove("survol"));
+depot.addEventListener("drop", e => { depot.classList.remove("survol"); analyser(e.dataTransfer.files[0]); });
+
+function majReseau() {
+  const r = document.getElementById("reseau");
+  r.textContent = navigator.onLine ? "En ligne" : "Hors ligne";
+  r.classList.toggle("hors", !navigator.onLine);
+}
+addEventListener("online", majReseau); addEventListener("offline", majReseau); majReseau();
 charger();
